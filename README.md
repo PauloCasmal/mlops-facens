@@ -36,9 +36,14 @@ Da Aula 2 em diante, o MLflow e o remote do DVC ficam no **DagsHub**, com as cre
 
 ## GitHub Actions
 
-Os jobs `imagem` (Aula 2) e `monitorar` (Aula 3) precisam de três *secrets* em **Settings → Secrets and variables →
-Actions**: `MLFLOW_TRACKING_URI`, `MLFLOW_TRACKING_USERNAME` e `MLFLOW_TRACKING_PASSWORD`, e de um `@champion` no
-DagsHub. Sem eles, esses jobs ficam vermelhos; o job `testes` não depende de nada.
+Este repositório roda **sem o DagsHub**. Sem os secrets `MLFLOW_TRACKING_URI`, `MLFLOW_TRACKING_USERNAME` e
+`MLFLOW_TRACKING_PASSWORD`, os passos que dependem dele são pulados, com um aviso na execução:
+
+- `imagem` (Aula 2): constrói a imagem, mas pula o teste do container e a publicação;
+- `monitorar` (Aula 3): calcula o drift, mas pula a performance e o gatilho, e o job `retreinar` não roda.
+
+No material do aluno não há esse atalho: lá os secrets são obrigatórios. Para ligar tudo aqui, cadastre os três em
+**Settings → Secrets and variables → Actions** e tenha um `@champion` no DagsHub.
 
 ## Estrutura
 

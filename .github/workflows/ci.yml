@@ -25,6 +25,10 @@ jobs:
     permissions:
       contents: read
       packages: write                           # permite publicar no GitHub Container Registry
+    env:
+      MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
+      MLFLOW_TRACKING_USERNAME: ${{ secrets.MLFLOW_TRACKING_USERNAME }}
+      MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
     steps:
       - uses: actions/checkout@v6
 
@@ -35,12 +39,15 @@ jobs:
       - name: Build
         run: docker build -t "$IMAGE:latest" -t "$IMAGE:${GITHUB_SHA::7}" .
 
+      - name: Sem DagsHub neste repositório
+        # Só no repositório completo: sem os secrets, para depois do build e não publica a imagem.
+        # A versão dos alunos (aula02/t3_cicd.ipynb) não tem este passo: lá os secrets são obrigatórios.
+        if: env.MLFLOW_TRACKING_URI == ''
+        run: echo "::notice::Sem os secrets MLFLOW_TRACKING_*, o teste do container e a publicação foram pulados."
+
       - name: Teste do container (smoke test)
         # O container sobe? Carrega o @champion do DagsHub? Responde uma previsão?
-        env:
-          MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
-          MLFLOW_TRACKING_USERNAME: ${{ secrets.MLFLOW_TRACKING_USERNAME }}
-          MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
+        if: env.MLFLOW_TRACKING_URI != ''
         run: |
           docker run -d --name api -p 8000:8000 \
             -e MLFLOW_TRACKING_URI -e MLFLOW_TRACKING_USERNAME -e MLFLOW_TRACKING_PASSWORD \
@@ -50,11 +57,13 @@ jobs:
             -H "Content-Type: application/json" -d @api/exemplo.json
 
       - name: Logs do container
-        if: always()
+        if: always() && env.MLFLOW_TRACKING_URI != ''
         run: docker logs api
 
       - name: Login no GitHub Container Registry
+        if: env.MLFLOW_TRACKING_URI != ''
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
       - name: Push
+        if: env.MLFLOW_TRACKING_URI != ''
         run: docker push --all-tags "$IMAGE"
