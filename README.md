@@ -1,39 +1,55 @@
 # MLOps e Deploy de Modelos em Produção — Facens
 
-Repositório único da disciplina. Ele cresce a cada encontro: versionamento e governança (Aula 1),
-API e deploy (Aula 2), monitoramento e retreino (Aula 3), segurança e incidentes (Aula 4).
+Repositório **completo** da disciplina: tudo resolvido, uma branch por aula. Contém os gabaritos.
+O ponto de partida dos alunos fica em outro repositório, o `mlops-facens-inicio`.
 
 **Problema do curso:** prever a demanda horária de bicicletas compartilhadas
 (*Bike Sharing Dataset*, UCI — Fanaee-T & Gama, 2013, licença CC BY 4.0).
 
-## Começando
+## As branches
 
-1. Clique em **Use this template → Create a new repository** (deixe **público**).
-2. No seu repositório: **Code → Codespaces → Create codespace on main**.
-   A primeira abertura instala tudo sozinha. Espere terminar antes de seguir.
-3. Abra um terminal (**Ctrl + `**) e suba o MLflow. **Deixe esse terminal aberto:**
+Cada branch contém a anterior. Para ver o projeto como ele deve estar no fim de uma aula, abra a branch dela.
+
+| Branch | Aula | O que acrescenta |
+|---|---|---|
+| `aula_01` | Versionamento e governança | pipeline DVC (6 estágios), dados v1 a v3 (tags `dados-v*`), MLflow, Registry, Desafio 1 |
+| `aula_02` | API e deploy | FastAPI, testes, Docker, GitHub Actions, Desafio 2 |
+| `aula_03` | Monitoramento e retreino | performance, drift, testes KS e AD, gatilho, workflow de monitoramento, Desafio 3 |
+
+Em cada branch:
+
+- `aulaNN/` e `desafioNN/`: as tarefas **resolvidas**, com as perguntas para discutir e as respostas;
+- `material-aluno/`: as mesmas tarefas **com `# TODO`**, prontas para distribuir (há um README com a ordem).
+
+## Rodar
+
+1. **Code → Codespaces → Create codespace** na branch da aula (ou `pip install -r requirements.txt` em Python 3.12).
+2. Num terminal, suba o MLflow e deixe aberto: `bash scripts/start_mlflow.sh` (porta 5000).
+3. Os dados não vão para o Git, e o remote do DVC é uma pasta local. Num clone novo, baixe e refaça o pipeline:
    ```bash
-   bash scripts/start_mlflow.sh
+   python src/get_data.py --until 2012-12-31
+   dvc repro prepare split train evaluate plot
    ```
-4. Na aba **PORTAS** (PORTS), clique no 🌐 da porta **5000** para abrir a interface do MLflow.
-5. Os notebooks das tarefas são liberados durante a aula. Arraste cada um para a pasta `aula01/` do seu Codespace.
+
+O estágio `compare` precisa de um `@champion` no Registry: ele é criado na T3 da Aula 1.
+Da Aula 2 em diante, o MLflow e o remote do DVC ficam no **DagsHub**, com as credenciais no `.env` (Aula 2, T0).
+
+## GitHub Actions
+
+Os jobs `imagem` (Aula 2) e `monitorar` (Aula 3) precisam de três *secrets* em **Settings → Secrets and variables →
+Actions**: `MLFLOW_TRACKING_URI`, `MLFLOW_TRACKING_USERNAME` e `MLFLOW_TRACKING_PASSWORD`, e de um `@champion` no
+DagsHub. Sem eles, esses jobs ficam vermelhos; o job `testes` não depende de nada.
 
 ## Estrutura
 
 ```
-├── .devcontainer/        # ambiente do Codespaces (Python 3.12 + dependências)
-├── scripts/
-│   └── start_mlflow.sh   # servidor MLflow local (SQLite + artefatos em ./mlartifacts)
-├── src/                  # código "de produção" do projeto
-│   ├── bike.py           #   features, split temporal, métricas
-│   ├── get_data.py       #   baixa os dados "disponíveis até" uma data
-│   ├── prepare.py        #   estágio prepare  (limpeza)
-│   ├── split.py          #   estágio split    (treino/teste no tempo)
-│   ├── train.py          #   estágio train    (MLflow + Model Registry)
-│   ├── evaluate.py       #   estágio evaluate (metrics.json)
-│   └── plot.py           #   estágio plot     (gráfico real × previsto)
-├── params.yaml           # hiperparâmetros do pipeline
-└── aula01/               # aqui entram os notebooks das tarefas, liberados durante a aula
+├── .devcontainer/        # ambiente do Codespaces (Python 3.12, Docker e dependências)
+├── .github/workflows/    # ci.yml (Aula 2) e monitoramento.yml (Aula 3)
+├── api/ e tests/         # a API e os testes (Aula 2)
+├── src/                  # código do projeto: pipeline (Aula 1) e monitoramento (Aula 3)
+├── dvc.yaml, params.yaml # o pipeline e os parâmetros
+├── aula01/ ...           # notebooks resolvidos
+├── desafio01/ ...        # desafios resolvidos
+├── material-aluno/       # versões para distribuir
+└── materiais-complementares/
 ```
-
----
