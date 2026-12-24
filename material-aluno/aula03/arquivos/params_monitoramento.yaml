@@ -1,0 +1,7 @@
+
+monitoramento:
+  mes: 2012-02           # o mês que acabou de fechar
+  limite_razao: 1.3      # RMSE do mês / RMSE de referência
+  limite_ks: 0.2         # maior KS das entradas de clima
+  min_meses: 2           # drift só dispara com o modelo a partir desta idade
+  janela_dias: 365       # memória do retreino
