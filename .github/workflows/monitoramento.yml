@@ -24,20 +24,21 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - name: Secrets cadastrados?
-        run: |
-          if [ -z "$MLFLOW_TRACKING_URI" ]; then
-            echo "::error::Cadastre os 3 secrets MLFLOW_TRACKING_* (Aula 2, T3, passo 1)"; exit 1
-          fi
+      - name: Sem DagsHub neste repositório
+        # Só no repositório completo: sem os secrets, roda apenas o drift. A versão dos alunos para com erro aqui.
+        if: env.MLFLOW_TRACKING_URI == ''
+        run: echo "::notice::Sem os secrets MLFLOW_TRACKING_*, a performance e o gatilho foram pulados."
       - name: Dependências
         run: pip install -r requirements.txt
       - name: Dados
         run: python src/get_data.py --until 2012-12-31
       - name: Performance
+        if: env.MLFLOW_TRACKING_URI != ''
         run: python src/monitor.py
       - name: Drift
         run: python src/drift.py
       - name: Gatilho
+        if: env.MLFLOW_TRACKING_URI != ''
         id: gatilho
         run: python src/gatilho.py
       - uses: actions/upload-artifact@v6
