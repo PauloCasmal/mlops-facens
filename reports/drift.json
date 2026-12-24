@@ -1,0 +1,12 @@
+{
+  "mes": "2012-02",
+  "referencia": "2011-02",
+  "ks": {
+    "temp": 0.242,
+    "atemp": 0.206,
+    "hum": 0.096,
+    "windspeed": 0.114
+  },
+  "ks_max": 0.242,
+  "drift": true
+}

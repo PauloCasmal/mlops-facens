@@ -1,0 +1,66 @@
+name: Monitoramento
+
+on:
+  push:
+    paths: [params.yaml]      # "chegou um mês": mudar monitoramento.mes e dar push
+  workflow_dispatch:          # ou o botão Run workflow (só aparece quando o arquivo está na main)
+  # schedule:                 # em produção, a agenda: todo dia 1º, às 6h (UTC)
+  #   - cron: "0 6 1 * *"
+
+env:                          # valem para os dois jobs
+  MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
+  MLFLOW_TRACKING_USERNAME: ${{ secrets.MLFLOW_TRACKING_USERNAME }}
+  MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
+
+jobs:
+  monitorar:
+    runs-on: ubuntu-latest
+    outputs:
+      retreinar: ${{ steps.gatilho.outputs.retreinar }}   # o que o gatilho.py escreveu
+      mes: ${{ steps.gatilho.outputs.mes }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Sem DagsHub neste repositório
+        # Só no repositório completo: sem os secrets, roda apenas o drift. A versão dos alunos para com erro aqui.
+        if: env.MLFLOW_TRACKING_URI == ''
+        run: echo "::notice::Sem os secrets MLFLOW_TRACKING_*, a performance e o gatilho foram pulados."
+      - name: Dependências
+        run: pip install -r requirements.txt
+      - name: Dados
+        run: python src/get_data.py --until 2012-12-31
+      - name: Performance
+        if: env.MLFLOW_TRACKING_URI != ''
+        run: python src/monitor.py
+      - name: Drift
+        run: python src/drift.py
+      - name: Gatilho
+        if: env.MLFLOW_TRACKING_URI != ''
+        id: gatilho
+        run: python src/gatilho.py
+      - uses: actions/upload-artifact@v6
+        with:
+          name: sinais
+          path: reports/*.json
+
+  retreinar:
+    needs: monitorar
+    if: needs.monitorar.outputs.retreinar == 'true'       # só roda se o gatilho disparou
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Dependências
+        run: pip install -r requirements.txt
+      - name: Dados
+        run: python src/get_data.py --until 2012-12-31
+      - name: Retreino (registra o @challenger; não move o @champion)
+        run: python src/retreinar.py --mes ${{ needs.monitorar.outputs.mes }}
+      - name: Comparação para quem vai decidir
+        run: python src/promover.py
